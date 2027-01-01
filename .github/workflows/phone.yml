@@ -1,0 +1,9 @@
+name: Phone
+on: workflow_dispatch
+permissions: {}
+jobs:
+  phone:
+    runs-on: xcode-27
+    timeout-minutes: 3
+    steps:
+      - run: xcodebuild -version; xcrun simctl list devices available | grep "iPhone 18 Pro ("
