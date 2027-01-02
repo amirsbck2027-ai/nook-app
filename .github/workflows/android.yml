@@ -1,12 +1,13 @@
 name: Android
-on: { push: { branches: [sealed-android] } }
+on: { push: { branches: [android-build] } }
 permissions: { contents: write }
-concurrency: { group: sealed-android, cancel-in-progress: true }
-# One push is one build. The source comes locked for this one run, and only the locked result leaves.
+concurrency: { group: android-build, cancel-in-progress: true }
+# One push is one build, always with these same steps. The source comes locked for this one run, and only the locked result leaves.
+# This log shows which step ran and whether it passed.
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -15,8 +16,12 @@ jobs:
         run: bash line.sh key
       - name: Get the locked source
         run: bash line.sh take
-      - name: Build and test
-        run: bash line.sh build
+      - name: Test the core
+        run: bash line.sh step core
+      - name: Build the app
+        run: bash line.sh step app
+      - name: Try it in an emulator
+        run: bash line.sh step try
       - name: Hand back the locked result
         if: always()
         run: bash line.sh give
