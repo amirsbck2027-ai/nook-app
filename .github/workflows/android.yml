@@ -1,0 +1,14 @@
+name: Android
+on: { push: { branches: [sealed-android] } }
+permissions: { contents: write }
+concurrency: { group: sealed-android, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: "~/.gradle/caches/modules-2\n~/.gradle/wrapper\n~/.gradle/caches/jars-9", key: "android-deps-${{ github.run_id }}", restore-keys: "android-deps-" }
+      # Anyone can read this page, so nothing is printed and only locked files come and go.
+      - run: bash line.sh > /dev/null 2>&1
