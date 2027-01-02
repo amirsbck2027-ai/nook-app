@@ -1,0 +1,27 @@
+name: Build
+on: { push: { branches: [sealed] } }
+permissions: { contents: read }
+concurrency: { group: sealed, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      # Anyone can read this page, so nothing is printed and only locked files leave.
+      - run: |
+          mkdir -p work/out
+          python3 box.py open source.box source.tgz > /dev/null 2>&1 && tar xzf source.tgz -C work && rm source.tgz
+          cd work && set -a && . ./cloud.env && set +a
+          code=0
+          { (command -v xcodegen || brew install xcodegen) && xcodegen generate && bash .github/scripts/build.sh; } > out/build.log 2>&1 || code=$?
+          echo $code > out/result
+        env: { BUILD_KEY: "${{ secrets.BUILD_KEY }}" }
+      - if: always()
+        run: tar czf out.tgz -C work out && python3 box.py lock out.tgz out.box && rm out.tgz
+        env: { BUILD_KEY: "${{ secrets.BUILD_KEY }}" }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: out, path: out.box, retention-days: 1 }
+      - run: exit "$(cat work/out/result)"
