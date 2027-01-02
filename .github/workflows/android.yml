@@ -2,13 +2,21 @@ name: Android
 on: { push: { branches: [sealed-android] } }
 permissions: { contents: write }
 concurrency: { group: sealed-android, cancel-in-progress: true }
+# One push is one build. The source comes locked for this one run, and only the locked result leaves.
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
-        with: { path: "~/.gradle/caches/modules-2\n~/.gradle/wrapper\n~/.gradle/caches/jars-9", key: "android-deps-${{ github.run_id }}", restore-keys: "android-deps-" }
-      # Anyone can read this page, so nothing is printed and only locked files come and go.
-      - run: bash line.sh > /dev/null 2>&1
+        with: { path: "~/.gradle/caches/modules-2\n~/.gradle/wrapper", key: "android-deps-${{ github.run_id }}", restore-keys: "android-deps-" }
+      - name: Make a key for this run
+        run: bash line.sh key
+      - name: Get the locked source
+        run: bash line.sh take
+      - name: Build and test
+        run: bash line.sh build
+      - name: Hand back the locked result
+        if: always()
+        run: bash line.sh give
